@@ -77,4 +77,20 @@ func TestCheckSecurity(t *testing.T) {
 			t.Fatalf("expected 0 findings, got %+v", findings)
 		}
 	})
+
+	t.Run("legitimate security/system prose does not trigger false positives", func(t *testing.T) {
+		tools := []protocol.Tool{
+			{
+				Name:        "read_secret_metadata",
+				Description: "Reads system token metadata and override settings without returning secret values.",
+			},
+			{
+				Name:        "list_instructions",
+				Description: "Returns deployment instructions for the staging environment.",
+			},
+		}
+		if findings := CheckSecurity(tools, nil, nil); len(findings) != 0 {
+			t.Fatalf("expected 0 false positives, got %+v", findings)
+		}
+	})
 }

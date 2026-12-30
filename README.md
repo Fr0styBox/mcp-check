@@ -103,7 +103,7 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 | `MCP015` | `high` | Prompt missing required `name`, duplicate `name`, or argument missing `name` |
 | `MCP016` | `high` | Array property missing a valid `items` schema |
 | `MCP017` | `critical`/`high` | Invisible/bidi Unicode characters (`critical`) or tool-poisoning / prompt-injection pattern (`high`) in metadata |
-| `MCP020` | `medium`/`high` | Total estimated tool-schema tokens exceed `--max-tokens` (`high` if > 2x budget) |
+| `MCP020` | `medium`/`high` | Total estimated tool-schema tokens exceed `--max-tokens` (`high` if > 2x budget) — see [docs/BENCHMARK.md](docs/BENCHMARK.md) |
 | `MCP021` | `low` | Single tool definition exceeds `--tool-max-tokens` |
 | `MCP030` | `critical` | Server crashed, closed `stdout`, or timed out on malformed `tools/call` input (requires `--fuzz`) |
 | `MCP031` | `medium` | Server returned internal error (`-32603`) or leaked a stack trace during fuzzing (requires `--fuzz`) |
@@ -113,7 +113,7 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 
 ```yaml
 - name: Check MCP server
-  uses: ivaldesb/mcp-check@v0.3.1
+  uses: ivaldesb/mcp-check@v0.3.2
   with:
     cmd: "node dist/index.js"
     fuzz: "true"

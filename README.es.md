@@ -106,7 +106,7 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 | `MCP015` | `high` | Prompt sin `name`, `name` duplicado o argumento sin `name` |
 | `MCP016` | `high` | Propiedad de tipo `array` sin un esquema `items` válido |
 | `MCP017` | `critical`/`high` | Caracteres Unicode invisibles/bidi (`critical`) o patrones de *tool poisoning* / *prompt injection* (`high`) en metadatos |
-| `MCP020` | `medium`/`high` | Total estimado de tokens supera `--max-tokens` (`high` si supera 2x) |
+| `MCP020` | `medium`/`high` | Total estimado de tokens supera `--max-tokens` (`high` si supera 2x) — ver [docs/BENCHMARK.md](docs/BENCHMARK.md) |
 | `MCP021` | `low` | Una herramienta individual supera `--tool-max-tokens` |
 | `MCP030` | `critical` | El servidor se cayó, cerró `stdout` o expiró en una prueba `--fuzz` |
 | `MCP031` | `medium` | Error interno (`-32603`) o *stack trace* expuesto durante `--fuzz` |
@@ -124,7 +124,7 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 
 ```yaml
 - name: Check MCP server
-  uses: ivaldesb/mcp-check@v0.3.1
+  uses: ivaldesb/mcp-check@v0.3.2
   with:
     cmd: "node dist/index.js"
     fuzz: "true"

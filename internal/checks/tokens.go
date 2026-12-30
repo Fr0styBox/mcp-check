@@ -9,7 +9,10 @@ import (
 	"github.com/ivaldesb/mcp-check/internal/protocol"
 )
 
-// EstimateTokens computes a heuristic token count (~4 bytes per token).
+// EstimateTokens computes an offline, zero-dependency heuristic token count
+// (~4 bytes per token) on the compact JSON tool definition (name, description,
+// inputSchema, annotations). See docs/BENCHMARK.md for empirical comparison
+// against tiktoken (o200k_base and cl100k_base).
 func EstimateTokens(tool protocol.Tool) (tokens int, chars int) {
 	b, err := json.Marshal(tool)
 	if err != nil {

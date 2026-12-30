@@ -180,4 +180,24 @@ func TestRunnerE2E(t *testing.T) {
 			t.Fatalf("expected MCP001 with stderr detail, got %+v", rep.Findings)
 		}
 	})
+
+	t.Run("hanging server triggers MCP003", func(t *testing.T) {
+		rep, err := Run(context.Background(), Options{
+			Command: []string{mockBin, "--mode=hang"},
+			Timeout: 5 * time.Second,
+		})
+		if err != nil {
+			t.Fatalf("Run failed: %v", err)
+		}
+		found := false
+		for _, f := range rep.Findings {
+			if f.RuleID == "MCP003" {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Fatalf("expected MCP003 for hanging server, got %+v", rep.Findings)
+		}
+	})
 }

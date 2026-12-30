@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 )
 
 type rpcRequest struct {
@@ -17,7 +18,7 @@ type rpcRequest struct {
 }
 
 func main() {
-	mode := flag.String("mode", "good", "Mock server mode: good, buggy, or crash")
+	mode := flag.String("mode", "good", "Mock server mode: good, buggy, crash, or hang")
 	flag.Parse()
 
 	if *mode == "crash" {
@@ -183,6 +184,9 @@ func main() {
 		default:
 			writeError(req.ID, -32601, "Method not found")
 		}
+	}
+	if *mode == "hang" {
+		time.Sleep(5 * time.Second)
 	}
 }
 
