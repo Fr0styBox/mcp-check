@@ -65,18 +65,26 @@ func Run(ctx context.Context, opts Options) (*Report, error) {
 			report.Findings = append(report.Findings, tokFindings...)
 		}
 
+		var (
+			resources []protocol.Resource
+			prompts   []protocol.Prompt
+		)
 		if initRes.Capabilities != nil {
 			if _, ok := initRes.Capabilities["resources"]; ok && client.Alive() {
-				resCount, resFindings := checkResourcesList(ctx, client, opts.Timeout)
-				report.ResourceCount = resCount
+				var resFindings []Finding
+				resources, resFindings = checkResourcesList(ctx, client, opts.Timeout)
+				report.ResourceCount = len(resources)
 				report.Findings = append(report.Findings, resFindings...)
 			}
 			if _, ok := initRes.Capabilities["prompts"]; ok && client.Alive() {
-				promptCount, promptFindings := checkPromptsList(ctx, client, opts.Timeout)
-				report.PromptCount = promptCount
+				var promptFindings []Finding
+				prompts, promptFindings = checkPromptsList(ctx, client, opts.Timeout)
+				report.PromptCount = len(prompts)
 				report.Findings = append(report.Findings, promptFindings...)
 			}
 		}
+
+		report.Findings = append(report.Findings, CheckSecurity(tools, resources, prompts)...)
 
 		if !hasCritical(listFindings) && opts.Fuzz && len(tools) > 0 && client.Alive() {
 			report.Findings = append(report.Findings, CheckFuzz(ctx, client, tools, opts.Timeout, opts.FuzzTools, opts.FuzzUnsafe)...)

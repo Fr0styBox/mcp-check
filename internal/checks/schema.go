@@ -145,6 +145,16 @@ func CheckSchemas(tools []protocol.Tool) []Finding {
 					Message:  fmt.Sprintf("property %q has missing or invalid type %v", propName, propMap["type"]),
 					Hint:     "Set type to one of: string, number, integer, boolean, object, array, null.",
 				})
+			} else if isArrayProperty(propMap) {
+				if items, ok := propMap["items"].(map[string]any); !ok || items == nil {
+					findings = append(findings, Finding{
+						RuleID:   "MCP016",
+						Severity: SeverityHigh,
+						Tool:     name,
+						Message:  fmt.Sprintf("property %q has type \"array\" without a valid \"items\" schema", propName),
+						Hint:     "Define an \"items\" object schema (e.g. {\"type\": \"string\"}) for every array property.",
+					})
+				}
 			}
 
 			if pDesc, ok := propMap["description"].(string); !ok || strings.TrimSpace(pDesc) == "" {
@@ -203,6 +213,24 @@ func hasValidPropertyType(propMap map[string]any) bool {
 	for _, key := range []string{"enum", "const", "anyOf", "oneOf"} {
 		if _, ok := propMap[key]; ok {
 			return true
+		}
+	}
+	return false
+}
+
+func isArrayProperty(propMap map[string]any) bool {
+	rawType, ok := propMap["type"]
+	if !ok {
+		return false
+	}
+	switch t := rawType.(type) {
+	case string:
+		return t == "array"
+	case []any:
+		for _, item := range t {
+			if s, ok := item.(string); ok && s == "array" {
+				return true
+			}
 		}
 	}
 	return false

@@ -255,7 +255,7 @@ func FormatSARIF(w io.Writer, r *checks.Report) error {
 			Tool: sarifTool{
 				Driver: sarifDriver{
 					Name:    "mcp-check",
-					Version: "0.2.0",
+					Version: "0.3.0",
 					Rules:   rules,
 				},
 			},

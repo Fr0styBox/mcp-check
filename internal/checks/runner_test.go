@@ -80,7 +80,7 @@ func TestRunnerE2E(t *testing.T) {
 		for _, f := range rep.Findings {
 			got[f.RuleID] = true
 		}
-		for _, want := range []string{"MCP002", "MCP010", "MCP011", "MCP013", "MCP014", "MCP020", "MCP030", "MCP032"} {
+		for _, want := range []string{"MCP002", "MCP010", "MCP011", "MCP013", "MCP014", "MCP016", "MCP017", "MCP020", "MCP030", "MCP032"} {
 			if !got[want] {
 				t.Errorf("expected rule %s in findings, got %+v", want, rep.Findings)
 			}

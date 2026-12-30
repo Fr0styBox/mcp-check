@@ -18,7 +18,7 @@ func checkInitialize(ctx context.Context, client protocol.Client, timeout time.D
 		Capabilities:    map[string]any{},
 		ClientInfo: protocol.ClientInfo{
 			Name:    "mcp-check",
-			Version: "0.2.0",
+			Version: "0.3.0",
 		},
 	}
 

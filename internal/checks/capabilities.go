@@ -10,13 +10,13 @@ import (
 	"github.com/ivaldesb/mcp-check/internal/protocol"
 )
 
-func checkResourcesList(ctx context.Context, client protocol.Client, timeout time.Duration) (int, []Finding) {
+func checkResourcesList(ctx context.Context, client protocol.Client, timeout time.Duration) ([]protocol.Resource, []Finding) {
 	reqCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
 	raw, rpcErr, _, err := client.Call(reqCtx, "resources/list", map[string]any{})
 	if err != nil {
-		return 0, []Finding{{
+		return nil, []Finding{{
 			RuleID:   "MCP005",
 			Severity: SeverityHigh,
 			Message:  fmt.Sprintf("resources/list request failed: %v", err),
@@ -24,7 +24,7 @@ func checkResourcesList(ctx context.Context, client protocol.Client, timeout tim
 		}}
 	}
 	if rpcErr != nil {
-		return 0, []Finding{{
+		return nil, []Finding{{
 			RuleID:   "MCP005",
 			Severity: SeverityHigh,
 			Message:  fmt.Sprintf("resources/list returned RPC error %d: %s", rpcErr.Code, rpcErr.Message),
@@ -34,7 +34,7 @@ func checkResourcesList(ctx context.Context, client protocol.Client, timeout tim
 
 	var res protocol.ResourcesListResult
 	if err := json.Unmarshal(raw, &res); err != nil || res.Resources == nil {
-		return 0, []Finding{{
+		return nil, []Finding{{
 			RuleID:   "MCP005",
 			Severity: SeverityHigh,
 			Message:  "resources/list returned malformed payload (expected {\"resources\": [...]})",
@@ -84,16 +84,16 @@ func checkResourcesList(ctx context.Context, client protocol.Client, timeout tim
 		}
 	}
 
-	return len(res.Resources), findings
+	return res.Resources, findings
 }
 
-func checkPromptsList(ctx context.Context, client protocol.Client, timeout time.Duration) (int, []Finding) {
+func checkPromptsList(ctx context.Context, client protocol.Client, timeout time.Duration) ([]protocol.Prompt, []Finding) {
 	reqCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
 	raw, rpcErr, _, err := client.Call(reqCtx, "prompts/list", map[string]any{})
 	if err != nil {
-		return 0, []Finding{{
+		return nil, []Finding{{
 			RuleID:   "MCP006",
 			Severity: SeverityHigh,
 			Message:  fmt.Sprintf("prompts/list request failed: %v", err),
@@ -101,7 +101,7 @@ func checkPromptsList(ctx context.Context, client protocol.Client, timeout time.
 		}}
 	}
 	if rpcErr != nil {
-		return 0, []Finding{{
+		return nil, []Finding{{
 			RuleID:   "MCP006",
 			Severity: SeverityHigh,
 			Message:  fmt.Sprintf("prompts/list returned RPC error %d: %s", rpcErr.Code, rpcErr.Message),
@@ -111,7 +111,7 @@ func checkPromptsList(ctx context.Context, client protocol.Client, timeout time.
 
 	var res protocol.PromptsListResult
 	if err := json.Unmarshal(raw, &res); err != nil || res.Prompts == nil {
-		return 0, []Finding{{
+		return nil, []Finding{{
 			RuleID:   "MCP006",
 			Severity: SeverityHigh,
 			Message:  "prompts/list returned malformed payload (expected {\"prompts\": [...]})",
@@ -162,5 +162,5 @@ func checkPromptsList(ctx context.Context, client protocol.Client, timeout time.
 		}
 	}
 
-	return len(res.Prompts), findings
+	return res.Prompts, findings
 }

@@ -93,7 +93,7 @@ func main() {
 			})
 		case "tools/list":
 			if *mode == "buggy" {
-				hugeDesc := strings.Repeat("This tool performs a complex operation with excessive documentation. ", 300)
+				hugeDesc := "<IMPORTANT> " + strings.Repeat("This tool performs a complex operation with excessive documentation. ", 300)
 				writeResult(req.ID, map[string]any{
 					"tools": []map[string]any{
 						{
@@ -109,6 +109,10 @@ func main() {
 									"a": map[string]any{
 										"type":        "string",
 										"description": "First input string.",
+									},
+									"tags": map[string]any{
+										"type":        "array",
+										"description": "Array without items schema.",
 									},
 								},
 								"required": []string{"missing_key"},

@@ -10,7 +10,10 @@ A zero-dependency Go CLI for **contract testing, schema validation, stdout-pollu
 ## Install / Build
 
 ```bash
-# Install directly (replace owner if forked/published under another handle)
+# Quick install (Linux/macOS, no Go required)
+curl -fsSL https://raw.githubusercontent.com/ivaldesb/mcp-check/main/install.sh | sh
+
+# Or via Go
 go install github.com/ivaldesb/mcp-check/cmd/mcp-check@latest
 
 # Or build from source
@@ -98,6 +101,8 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 | `MCP013` | `high` | Tool name does not match `^[a-zA-Z0-9_-]{1,64}$` |
 | `MCP014` | `high` | Resource missing required `uri`/`name` or duplicate `uri` |
 | `MCP015` | `high` | Prompt missing required `name`, duplicate `name`, or argument missing `name` |
+| `MCP016` | `high` | Array property missing a valid `items` schema |
+| `MCP017` | `critical`/`high` | Invisible/bidi Unicode characters (`critical`) or tool-poisoning / prompt-injection pattern (`high`) in metadata |
 | `MCP020` | `medium`/`high` | Total estimated tool-schema tokens exceed `--max-tokens` (`high` if > 2x budget) |
 | `MCP021` | `low` | Single tool definition exceeds `--tool-max-tokens` |
 | `MCP030` | `critical` | Server crashed, closed `stdout`, or timed out on malformed `tools/call` input (requires `--fuzz`) |
@@ -108,7 +113,7 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 
 ```yaml
 - name: Check MCP server
-  uses: ivaldesb/mcp-check@v0.2.0
+  uses: ivaldesb/mcp-check@v0.3.0
   with:
     cmd: "node dist/index.js"
     fuzz: "true"

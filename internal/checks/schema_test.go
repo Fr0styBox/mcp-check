@@ -73,3 +73,34 @@ func TestCheckSchemasRealWorldAndDeterministic(t *testing.T) {
 		t.Errorf("expected alphabetical second finding for zeta, got %+v", findings[1])
 	}
 }
+
+func TestCheckSchemasArrayItems(t *testing.T) {
+	tools := []protocol.Tool{
+		{
+			Name:        "tag_items",
+			Description: "Assign tags to an item using array parameters.",
+			InputSchema: map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"bad_tags": map[string]any{
+						"type":        "array",
+						"description": "Missing items schema.",
+					},
+					"good_tags": map[string]any{
+						"type":        "array",
+						"description": "Valid items schema.",
+						"items":       map[string]any{"type": "string"},
+					},
+				},
+			},
+		},
+	}
+
+	findings := CheckSchemas(tools)
+	if len(findings) != 1 {
+		t.Fatalf("expected 1 MCP016 finding, got %+v", findings)
+	}
+	if findings[0].RuleID != "MCP016" || !strings.Contains(findings[0].Message, `"bad_tags"`) {
+		t.Errorf("unexpected finding: %+v", findings[0])
+	}
+}

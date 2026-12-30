@@ -10,7 +10,10 @@ CLI en Go **sin dependencias externas** para **pruebas de contrato, validación 
 ## Instalación / Compilación
 
 ```bash
-# Instalar directamente (reemplaza el owner si haces fork o lo publicas con otro usuario)
+# Instalación rápida (Linux/macOS, sin requerir Go)
+curl -fsSL https://raw.githubusercontent.com/ivaldesb/mcp-check/main/install.sh | sh
+
+# O con Go
 go install github.com/ivaldesb/mcp-check/cmd/mcp-check@latest
 
 # O compilar desde el código fuente
@@ -101,6 +104,8 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 | `MCP013` | `high` | Nombre de tool fuera de `^[a-zA-Z0-9_-]{1,64}$` |
 | `MCP014` | `high` | Recurso sin `uri`/`name` o con `uri` duplicada |
 | `MCP015` | `high` | Prompt sin `name`, `name` duplicado o argumento sin `name` |
+| `MCP016` | `high` | Propiedad de tipo `array` sin un esquema `items` válido |
+| `MCP017` | `critical`/`high` | Caracteres Unicode invisibles/bidi (`critical`) o patrones de *tool poisoning* / *prompt injection* (`high`) en metadatos |
 | `MCP020` | `medium`/`high` | Total estimado de tokens supera `--max-tokens` (`high` si supera 2x) |
 | `MCP021` | `low` | Una herramienta individual supera `--tool-max-tokens` |
 | `MCP030` | `critical` | El servidor se cayó, cerró `stdout` o expiró en una prueba `--fuzz` |
@@ -119,7 +124,7 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 
 ```yaml
 - name: Check MCP server
-  uses: ivaldesb/mcp-check@v0.2.0
+  uses: ivaldesb/mcp-check@v0.3.0
   with:
     cmd: "node dist/index.js"
     fuzz: "true"
