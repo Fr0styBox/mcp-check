@@ -42,6 +42,14 @@ Findings (1):
 Result: PASS
 ```
 
+## How It Works
+
+`mcp-check` runs a 3-stage validation pipeline and integrates cleanly into CI via standard exit codes (`0`/`1`/`2`), `--format json`, and `--format sarif`:
+
+1. **Transport & handshake (`MCP001`–`MCP006`):** Launches the server (`stdio` or Streamable HTTP), verifies `initialize`, `tools/list`, `resources/list`, and `prompts/list`, catches SDK startup crashes (with the last `stderr` line), `stdout` pollution, and processes that hang on EOF.
+2. **Schemas, security & tokens (`MCP010`–`MCP021`):** Validates JSON Schema compatibility (required keys, `array.items`, top-level combinators), scans metadata for invisible Unicode and tool-poisoning patterns, and estimates tool-schema token cost.
+3. **Optional safe fuzzing (`MCP030`–`MCP032`):** With `--fuzz`, probes only tools marked `annotations.readOnlyHint=true` to catch crashes or leaked stack traces.
+
 ## Usage
 
 Pass the server command either after `--` or via `--cmd`:

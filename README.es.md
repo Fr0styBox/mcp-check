@@ -42,6 +42,14 @@ Hallazgos (1):
 Resultado: APROBADO
 ```
 
+## Cómo funciona
+
+`mcp-check` ejecuta un pipeline de 3 etapas y se integra con cualquier CI mediante códigos de salida estándar (`0`/`1`/`2`), `--format json` y `--format sarif`:
+
+1. **Transporte y handshake (`MCP001`–`MCP006`):** Inicia el servidor (`stdio` o Streamable HTTP), valida `initialize`, `tools/list`, `resources/list` y `prompts/list`, y atrapa fallos de arranque/SDK (mostrando la última línea de `stderr`), contaminación de `stdout` y procesos colgados al cerrar `stdin`.
+2. **Esquemas, seguridad y tokens (`MCP010`–`MCP021`):** Valida compatibilidad JSON Schema (claves `required`, `array.items`, combinadores raíz), busca Unicode invisible y patrones de *tool poisoning*, y estima el costo de tokens de las definiciones de herramientas.
+3. **Fuzzing seguro opcional (`MCP030`–`MCP032`):** Con `--fuzz`, prueba únicamente herramientas marcadas con `annotations.readOnlyHint=true` para detectar caídas o *stack traces* expuestos.
+
 ## Uso
 
 Pasa el comando del servidor después de `--`, mediante `--cmd`, o usa `--url` para Streamable HTTP:
