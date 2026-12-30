@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test -v -race ./...
+
+      - name: Build
+        run: go build -o bin/mcp-check ./cmd/mcp-check
+
+      - name: Smoke test
+        run: |
+          go build -o /tmp/mcp-mock ./testdata/mockserver
+          ./bin/mcp-check -- /tmp/mcp-mock --mode=good
+          rm -f /tmp/mcp-mock

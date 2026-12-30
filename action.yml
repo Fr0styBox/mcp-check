@@ -1,0 +1,91 @@
+name: mcp-check
+description: Contract testing, schema validation, stdout-pollution detection, token-budget auditing, and safe fuzzing for MCP servers.
+
+inputs:
+  cmd:
+    description: Command string to launch a stdio MCP server (alternative to url)
+    required: false
+    default: ""
+  url:
+    description: Streamable HTTP MCP endpoint URL (alternative to cmd)
+    required: false
+    default: ""
+  header:
+    description: Optional HTTP header in "Key: Value" format (used with url)
+    required: false
+    default: ""
+  format:
+    description: Output format (text, json, or sarif)
+    required: false
+    default: text
+  max-tokens:
+    description: Total estimated tool-schema token budget
+    required: false
+    default: "4000"
+  fuzz:
+    description: Enable safe fuzzing probes (readOnlyHint=true only)
+    required: false
+    default: "false"
+  fuzz-tools:
+    description: Comma-separated list of tool names to fuzz
+    required: false
+    default: ""
+  lang:
+    description: Output language for text reports (en or es)
+    required: false
+    default: en
+  sarif-file:
+    description: Optional file path to write SARIF output to
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Go
+      uses: actions/setup-go@v5
+      with:
+        go-version-file: ${{ github.action_path }}/go.mod
+
+    - name: Build mcp-check
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: go build -o "${RUNNER_TEMP}/mcp-check" ./cmd/mcp-check
+
+    - name: Run mcp-check
+      shell: bash
+      env:
+        INPUT_CMD: ${{ inputs.cmd }}
+        INPUT_URL: ${{ inputs.url }}
+        INPUT_HEADER: ${{ inputs.header }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_MAX_TOKENS: ${{ inputs.max-tokens }}
+        INPUT_FUZZ: ${{ inputs.fuzz }}
+        INPUT_FUZZ_TOOLS: ${{ inputs.fuzz-tools }}
+        INPUT_LANG: ${{ inputs.lang }}
+        INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
+      run: |
+        args=()
+        if [ -n "$INPUT_CMD" ]; then
+          args+=(--cmd "$INPUT_CMD")
+        elif [ -n "$INPUT_URL" ]; then
+          args+=(--url "$INPUT_URL")
+          if [ -n "$INPUT_HEADER" ]; then
+            args+=(--header "$INPUT_HEADER")
+          fi
+        else
+          echo "error: either 'cmd' or 'url' input is required" >&2
+          exit 2
+        fi
+        args+=(--format "$INPUT_FORMAT" --max-tokens "$INPUT_MAX_TOKENS" --lang "$INPUT_LANG")
+        if [ "$INPUT_FUZZ" = "true" ]; then
+          args+=(--fuzz)
+        fi
+        if [ -n "$INPUT_FUZZ_TOOLS" ]; then
+          args+=(--fuzz-tools "$INPUT_FUZZ_TOOLS")
+        fi
+        if [ -n "$INPUT_SARIF_FILE" ]; then
+          "${RUNNER_TEMP}/mcp-check" "${args[@]}" > "$INPUT_SARIF_FILE"
+        else
+          "${RUNNER_TEMP}/mcp-check" "${args[@]}"
+        fi

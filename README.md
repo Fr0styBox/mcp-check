@@ -1,0 +1,139 @@
+# mcp-check
+
+[![CI](https://github.com/ivaldesb/mcp-check/actions/workflows/ci.yml/badge.svg)](https://github.com/ivaldesb/mcp-check/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+**Languages:** English | [Español](README.es.md)
+
+A zero-dependency Go CLI for **contract testing, schema validation, stdout-pollution detection, token-budget auditing, and safe fuzzing** of MCP (Model Context Protocol) servers over `stdio` and Streamable HTTP.
+
+## Install / Build
+
+```bash
+# Install directly (replace owner if forked/published under another handle)
+go install github.com/ivaldesb/mcp-check/cmd/mcp-check@latest
+
+# Or build from source
+go build -o bin/mcp-check ./cmd/mcp-check
+```
+
+## Sample Output
+
+```text
+mcp-check report
+  server:    my-mcp-server 1.0.0
+  transport: stdio
+  protocol:  2024-11-05
+  tools:     2 (~106 estimated tokens)
+  resources: 1
+  duration:  1ms
+
+Top tools by estimated token cost:
+  - get_weather                  ~54 tokens (214 bytes)
+  - list_items                   ~52 tokens (207 bytes)
+
+Findings (1):
+  [LOW     ] MCP012 [tool: get_weather]: property "city" is missing a description
+             hint: Describe each parameter to improve LLM tool-calling accuracy.
+
+Result: PASS
+```
+
+## Usage
+
+Pass the server command either after `--` or via `--cmd`:
+
+```bash
+# Positional args after --
+mcp-check -- node dist/index.js
+
+# Command string
+mcp-check --cmd "python3 server.py"
+
+# Streamable HTTP server with custom header
+mcp-check --url https://mcp.example.com/mcp --header "Authorization: Bearer $TOKEN"
+
+# With safe fuzzing probes (readOnlyHint=true only by default) and SARIF output
+mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
+```
+
+## Flags
+
+| Flag | Default | Description |
+| :--- | :--- | :--- |
+| `--cmd` | `""` | Command string to launch the MCP stdio server (alternative to `-- <args...>`) |
+| `--url` | `""` | MCP Streamable HTTP endpoint URL (alternative to stdio command) |
+| `--header` | `[]` | Repeatable HTTP header in `"Key: Value"` format (used with `--url`) |
+| `--timeout` | `10s` | Per-request JSON-RPC timeout |
+| `--max-tokens` | `4000` | Total estimated tool-schema token budget |
+| `--tool-max-tokens` | `800` | Per-tool estimated token warning threshold |
+| `--format` | `text` | Output format: `text`, `json`, or `sarif` |
+| `--lang` | `en` | Output language for text reports: `en` or `es` (env: `MCP_CHECK_LANG`) |
+| `--quiet`, `-q` | `false` | Print only findings and final pass/fail result |
+| `--no-color` | `true` | Plain ANSI-free output (respects `NO_COLOR`) |
+| `--fuzz` | `false` | Enable safe `tools/call` fuzzing probes (`readOnlyHint=true` only by default) |
+| `--fuzz-tools` | `""` | Comma-separated list of tool names to fuzz |
+| `--fuzz-unsafe` | `false` | Allow fuzzing tools without `readOnlyHint=true` (including destructive tools) |
+| `--version` | `false` | Print version and exit |
+
+## Exit Codes
+
+- `0` — Passed (no `critical` or `high` findings)
+- `1` — Failed (one or more `critical` or `high` findings)
+- `2` — CLI usage error or failed to launch server
+
+## Rules
+
+| Rule | Severity | Description |
+| :--- | :--- | :--- |
+| `MCP001` | `critical` | `initialize` failed, timed out, returned an RPC error, or omitted required fields |
+| `MCP002` | `high` | Non-JSON lines written to `stdout` (breaks JSON-RPC framing; log to `stderr` instead) |
+| `MCP003` | `medium` | Server did not exit cleanly within 2s after `stdin` closed |
+| `MCP004` | `critical` | `tools/list` failed or returned a malformed payload |
+| `MCP005` | `high` | `resources/list` failed or returned a malformed payload (when capability advertised) |
+| `MCP006` | `high` | `prompts/list` failed or returned a malformed payload (when capability advertised) |
+| `MCP010` | `critical`/`high` | Duplicate tool name, missing/non-object `inputSchema`, or `required` key missing from `properties` |
+| `MCP011` | `medium` | Top-level `oneOf`/`anyOf`/`allOf`/`not`, unresolved `$ref`, or property with missing/invalid `type` |
+| `MCP012` | `low` | Empty/terse description on tool, property, resource, or prompt |
+| `MCP013` | `high` | Tool name does not match `^[a-zA-Z0-9_-]{1,64}$` |
+| `MCP014` | `high` | Resource missing required `uri`/`name` or duplicate `uri` |
+| `MCP015` | `high` | Prompt missing required `name`, duplicate `name`, or argument missing `name` |
+| `MCP020` | `medium`/`high` | Total estimated tool-schema tokens exceed `--max-tokens` (`high` if > 2x budget) |
+| `MCP021` | `low` | Single tool definition exceeds `--tool-max-tokens` |
+| `MCP030` | `critical` | Server crashed, closed `stdout`, or timed out on malformed `tools/call` input (requires `--fuzz`) |
+| `MCP031` | `medium` | Server returned internal error (`-32603`) or leaked a stack trace during fuzzing (requires `--fuzz`) |
+| `MCP032` | `info` | Fuzzing skipped tools not marked `readOnlyHint=true` (or marked `destructiveHint=true`) |
+
+## GitHub Actions
+
+```yaml
+- name: Check MCP server
+  uses: ivaldesb/mcp-check@v0.2.0
+  with:
+    cmd: "node dist/index.js"
+    fuzz: "true"
+    format: sarif
+    sarif-file: mcp-check.sarif
+
+- name: Upload SARIF
+  if: always()
+  uses: github/codeql-action/upload-sarif@v3
+  with:
+    sarif_file: mcp-check.sarif
+```
+
+## Accessibility
+
+- **Screen-reader friendly:** All findings include explicit severity words (`[CRITICAL]`, `[HIGH]`, `[MEDIUM]`, `[LOW]`, `[INFO]`) and never rely on color or emojis alone.
+- **No ANSI escape codes:** Output is always plain text, compatible with `NO_COLOR` and `--no-color`, CI logs, and piped tools.
+- **Low-noise mode:** Use `--quiet` (`-q`) to show only findings and the final `PASS`/`FAIL` result.
+- **Deterministic output:** Property schema findings are sorted alphabetically for reproducible diffs and CI logs.
+- **Bilingual CLI & docs:** Switch text report output with `--lang en` / `--lang es` (or `MCP_CHECK_LANG=es`).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+MIT License — see [LICENSE](LICENSE).

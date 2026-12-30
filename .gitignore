@@ -1,0 +1,4 @@
+/mcp-check
+/bin/
+*.out
+.DS_Store

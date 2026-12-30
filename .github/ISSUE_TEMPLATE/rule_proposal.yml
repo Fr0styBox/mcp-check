@@ -1,0 +1,30 @@
+name: Rule proposal
+description: Propose a new MCPxxx validation rule
+labels: ["enhancement"]
+body:
+  - type: input
+    id: rule_summary
+    attributes:
+      label: Rule summary
+      placeholder: "e.g. Warn when tool description exceeds 500 chars"
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Proposed severity
+      options:
+        - critical
+        - high
+        - medium
+        - low
+        - info
+    validations:
+      required: true
+  - type: textarea
+    id: rationale
+    attributes:
+      label: Why is this useful?
+      description: Explain what real-world MCP issue this rule catches.
+    validations:
+      required: true

@@ -1,0 +1,143 @@
+# mcp-check
+
+[![CI](https://github.com/ivaldesb/mcp-check/actions/workflows/ci.yml/badge.svg)](https://github.com/ivaldesb/mcp-check/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+**Idiomas:** [English](README.md) | Español
+
+CLI en Go **sin dependencias externas** para **pruebas de contrato, validación de esquemas, detección de contaminación en `stdout`, auditoría de presupuesto de tokens y fuzzing seguro** de servidores MCP (Model Context Protocol) sobre `stdio` y Streamable HTTP.
+
+## Instalación / Compilación
+
+```bash
+# Instalar directamente (reemplaza el owner si haces fork o lo publicas con otro usuario)
+go install github.com/ivaldesb/mcp-check/cmd/mcp-check@latest
+
+# O compilar desde el código fuente
+go build -o bin/mcp-check ./cmd/mcp-check
+```
+
+## Ejemplo de salida
+
+```text
+Reporte mcp-check
+  servidor:      my-mcp-server 1.0.0
+  transporte:    stdio
+  protocolo:     2024-11-05
+  herramientas:  2 (~106 tokens estimados)
+  recursos:      1
+  duración:      1ms
+
+Herramientas con mayor costo estimado de tokens:
+  - get_weather                  ~54 tokens (214 bytes)
+  - list_items                   ~52 tokens (207 bytes)
+
+Hallazgos (1):
+  [LOW     ] MCP012 [herramienta: get_weather]: property "city" is missing a description
+             sugerencia: Describe each parameter to improve LLM tool-calling accuracy.
+
+Resultado: APROBADO
+```
+
+## Uso
+
+Pasa el comando del servidor después de `--`, mediante `--cmd`, o usa `--url` para Streamable HTTP:
+
+```bash
+# Argumentos posicionales después de --
+mcp-check -- node dist/index.js
+
+# Comando como cadena
+mcp-check --cmd "python3 server.py"
+
+# Servidor Streamable HTTP con header personalizado
+mcp-check --url https://mcp.example.com/mcp --header "Authorization: Bearer $TOKEN"
+
+# Reporte en español en modo compacto
+mcp-check --lang es --quiet -- node dist/index.js
+
+# Con fuzzing seguro (solo readOnlyHint=true por defecto) y salida SARIF
+mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
+```
+
+## Flags
+
+| Flag | Default | Descripción |
+| :--- | :--- | :--- |
+| `--cmd` | `""` | Comando para iniciar el servidor MCP `stdio` (alternativa a `-- <args...>`) |
+| `--url` | `""` | URL del endpoint Streamable HTTP de MCP (alternativa al comando `stdio`) |
+| `--header` | `[]` | Header HTTP repetible en formato `"Key: Value"` (se usa con `--url`) |
+| `--timeout` | `10s` | Timeout por solicitud JSON-RPC |
+| `--max-tokens` | `4000` | Presupuesto total estimado de tokens para esquemas de tools |
+| `--tool-max-tokens` | `800` | Umbral de advertencia por herramienta |
+| `--format` | `text` | Formato de salida: `text`, `json` o `sarif` |
+| `--lang` | `en` | Idioma del reporte en texto: `en` o `es` (variable: `MCP_CHECK_LANG`) |
+| `--quiet`, `-q` | `false` | Muestra solo hallazgos y el resultado final |
+| `--no-color` | `true` | Salida plana sin códigos ANSI (respeta `NO_COLOR`) |
+| `--fuzz` | `false` | Habilita pruebas seguras de `tools/call` (solo `readOnlyHint=true` por defecto) |
+| `--fuzz-tools` | `""` | Lista separada por comas de herramientas a probar con fuzzing |
+| `--fuzz-unsafe` | `false` | Permite fuzzing en herramientas sin `readOnlyHint=true` (incluye destructivas) |
+| `--version` | `false` | Imprime la versión y sale |
+
+## Códigos de salida
+
+- `0` — Aprobado (sin hallazgos `critical` ni `high`)
+- `1` — Fallido (uno o más hallazgos `critical` o `high`)
+- `2` — Error de uso del CLI o fallo al iniciar el servidor
+
+## Reglas
+
+| Regla | Severidad | Descripción |
+| :--- | :--- | :--- |
+| `MCP001` | `critical` | `initialize` falló, expiró, devolvió error RPC u omitió campos requeridos |
+| `MCP002` | `high` | Líneas no-JSON escritas en `stdout` (rompe JSON-RPC; usar `stderr`) |
+| `MCP003` | `medium` | El servidor no cerró limpiamente en 2s tras cerrar `stdin` |
+| `MCP004` | `critical` | `tools/list` falló o devolvió un payload inválido |
+| `MCP005` | `high` | `resources/list` falló o devolvió un payload inválido (si anuncia la capacidad) |
+| `MCP006` | `high` | `prompts/list` falló o devolvió un payload inválido (si anuncia la capacidad) |
+| `MCP010` | `critical`/`high` | Nombre de tool duplicado, `inputSchema` faltante/no-objeto o `required` ausente en `properties` |
+| `MCP011` | `medium` | `oneOf`/`anyOf`/`allOf`/`not` en nivel raíz, `$ref` sin resolver o propiedad sin tipo válido |
+| `MCP012` | `low` | Descripción vacía/muy corta en tool, propiedad, recurso o prompt |
+| `MCP013` | `high` | Nombre de tool fuera de `^[a-zA-Z0-9_-]{1,64}$` |
+| `MCP014` | `high` | Recurso sin `uri`/`name` o con `uri` duplicada |
+| `MCP015` | `high` | Prompt sin `name`, `name` duplicado o argumento sin `name` |
+| `MCP020` | `medium`/`high` | Total estimado de tokens supera `--max-tokens` (`high` si supera 2x) |
+| `MCP021` | `low` | Una herramienta individual supera `--tool-max-tokens` |
+| `MCP030` | `critical` | El servidor se cayó, cerró `stdout` o expiró en una prueba `--fuzz` |
+| `MCP031` | `medium` | Error interno (`-32603`) o *stack trace* expuesto durante `--fuzz` |
+| `MCP032` | `info` | Fuzzing omitió herramientas sin `readOnlyHint=true` (o marcadas `destructiveHint=true`) |
+
+## Accesibilidad
+
+- **Compatible con lectores de pantalla:** Todos los hallazgos usan etiquetas explícitas de severidad (`[CRITICAL]`, `[HIGH]`, `[MEDIUM]`, `[LOW]`, `[INFO]`) y nunca dependen solo de color ni emojis.
+- **Sin códigos de escape ANSI:** La salida siempre es texto plano, compatible con `NO_COLOR`, `--no-color`, logs de CI y tuberías.
+- **Modo compacto:** Usa `--quiet` (`-q`) para ver únicamente los hallazgos y el resultado final.
+- **Salida determinista:** Las validaciones de propiedades se ordenan alfabéticamente para logs reproducibles.
+- **Bilingüe:** Cambia el idioma del reporte con `--lang en` o `--lang es` (o `MCP_CHECK_LANG=es`).
+
+## GitHub Actions
+
+```yaml
+- name: Check MCP server
+  uses: ivaldesb/mcp-check@v0.2.0
+  with:
+    cmd: "node dist/index.js"
+    fuzz: "true"
+    lang: "es"
+    format: sarif
+    sarif-file: mcp-check.sarif
+
+- name: Upload SARIF
+  if: always()
+  uses: github/codeql-action/upload-sarif@v3
+  with:
+    sarif_file: mcp-check.sarif
+```
+
+## Contribuir
+
+Ver [CONTRIBUTING.es.md](CONTRIBUTING.es.md) (o [CONTRIBUTING.md](CONTRIBUTING.md) en inglés).
+
+## Licencia
+
+Licencia MIT — ver [LICENSE](LICENSE).

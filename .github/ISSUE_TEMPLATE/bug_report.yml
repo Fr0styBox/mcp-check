@@ -1,0 +1,32 @@
+name: Bug report
+description: Report a bug or false positive in mcp-check
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: mcp-check version
+      placeholder: v0.2.0
+    validations:
+      required: true
+  - type: dropdown
+    id: transport
+    attributes:
+      label: Transport
+      options:
+        - stdio
+        - http (Streamable HTTP)
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug or false positive. Do NOT paste secrets, tokens, or private endpoints.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Command & output (sanitized)
+      render: text
