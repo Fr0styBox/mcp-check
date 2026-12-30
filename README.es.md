@@ -90,6 +90,7 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 | `--timeout` | `10s` | Timeout por solicitud JSON-RPC |
 | `--max-tokens` | `4000` | Presupuesto total estimado de tokens para esquemas de tools |
 | `--tool-max-tokens` | `800` | Umbral de advertencia por herramienta |
+| `--tool-description-max-chars` | `500` | Umbral de advertencia por longitud de la descripción de una herramienta (`MCP018`) |
 | `--format` | `text` | Formato de salida: `text`, `json` o `sarif` |
 | `--lang` | `en` | Idioma del reporte en texto: `en` o `es` (variable: `MCP_CHECK_LANG`) |
 | `--quiet`, `-q` | `false` | Muestra solo hallazgos y el resultado final |
@@ -125,6 +126,7 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 | `MCP017` | `critical`/`high` | Higiene defensiva de metadatos (lint estático, no un firewall de *prompt injection*): Unicode invisible/bidi (`critical`) o patrón sospechoso de *tool poisoning* (`high`) |
 | `MCP020` | `medium`/`high` | Total estimado de tokens supera `--max-tokens` (`high` si supera 2x) — ver [docs/BENCHMARK.md](docs/BENCHMARK.md) |
 | `MCP021` | `low` | Una herramienta individual supera `--tool-max-tokens` |
+| `MCP018` | `low` | La descripción de una herramienta supera `--tool-description-max-chars` (500 caracteres por defecto) |
 | `MCP030` | `critical` | El servidor se cayó, cerró `stdout` o expiró en una prueba `--fuzz` |
 | `MCP031` | `medium` | Error interno (`-32603`) o *stack trace* expuesto durante `--fuzz` |
 | `MCP032` | `info` | Fuzzing omitió herramientas sin `readOnlyHint=true` (o marcadas `destructiveHint=true`) |
@@ -142,7 +144,7 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 Por defecto `--fuzz` solo invoca herramientas con `annotations.readOnlyHint=true` (y omite `destructiveHint=true`). Para cada herramienta seleccionada envía hasta 3 sondas de borde:
 1. `empty-args`: `{}` (valida manejo de parámetros requeridos faltantes)
 2. `wrong-types`: tipos JSON incorrectos por propiedad declarada (ej. entero para `string`, objeto para `number`)
-3. `path-traversal`: `"../../etc/passwd\x00"` en propiedades de tipo `string`
+3. `path-traversal`: una cadena de recorrido a directorios superiores con un byte NUL final en propiedades de tipo `string`
 
 ## GitHub Actions
 
