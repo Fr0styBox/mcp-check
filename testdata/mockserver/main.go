@@ -17,8 +17,13 @@ type rpcRequest struct {
 }
 
 func main() {
-	mode := flag.String("mode", "good", "Mock server mode: good or buggy")
+	mode := flag.String("mode", "good", "Mock server mode: good, buggy, or crash")
 	flag.Parse()
+
+	if *mode == "crash" {
+		fmt.Fprintln(os.Stderr, "Fatal: missing required database configuration")
+		os.Exit(1)
+	}
 
 	if *mode == "buggy" {
 		// Intentionally pollute stdout (triggers MCP002).

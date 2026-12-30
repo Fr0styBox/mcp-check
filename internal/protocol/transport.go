@@ -12,6 +12,7 @@ type Client interface {
 	Notify(method string, params any) error
 	Close(grace time.Duration) (cleanExit bool, exitErr error)
 	PollutedStdout() []string
+	Stderr() string
 	Alive() bool
 	Transport() string
 }

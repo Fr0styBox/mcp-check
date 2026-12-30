@@ -238,6 +238,11 @@ func (c *StdioClient) Call(ctx context.Context, method string, params any) (json
 	select {
 	case resp, ok := <-ch:
 		if !ok {
+			// Give the exiting child a brief window to finish flushing stderr.
+			select {
+			case <-c.waitDone:
+			case <-time.After(150 * time.Millisecond):
+			}
 			return nil, nil, time.Since(start), ErrClosed
 		}
 		return resp.Result, resp.Error, time.Since(start), nil

@@ -113,7 +113,7 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 
 ```yaml
 - name: Check MCP server
-  uses: ivaldesb/mcp-check@v0.3.0
+  uses: ivaldesb/mcp-check@v0.3.1
   with:
     cmd: "node dist/index.js"
     fuzz: "true"

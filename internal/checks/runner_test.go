@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -154,6 +155,29 @@ func TestRunnerE2E(t *testing.T) {
 		}
 		if rep.Transport != "http" || rep.ToolCount != 1 || rep.ResourceCount != 1 || rep.PromptCount != 1 {
 			t.Errorf("unexpected HTTP report counts: %+v", rep)
+		}
+	})
+
+	t.Run("crashing server reports stderr in MCP001", func(t *testing.T) {
+		rep, err := Run(context.Background(), Options{
+			Command: []string{mockBin, "--mode=crash"},
+			Timeout: 5 * time.Second,
+		})
+		if err != nil {
+			t.Fatalf("Run failed: %v", err)
+		}
+		if rep.Passed {
+			t.Fatalf("expected crashing server to fail")
+		}
+		found := false
+		for _, f := range rep.Findings {
+			if f.RuleID == "MCP001" && strings.Contains(f.Message, "stderr: Fatal: missing required database configuration") {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Fatalf("expected MCP001 with stderr detail, got %+v", rep.Findings)
 		}
 	})
 }

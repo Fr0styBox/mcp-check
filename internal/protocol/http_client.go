@@ -241,6 +241,9 @@ func (c *HTTPClient) Close(grace time.Duration) (bool, error) {
 // PollutedStdout always returns nil for HTTP transport.
 func (c *HTTPClient) PollutedStdout() []string { return nil }
 
+// Stderr always returns empty string for HTTP transport.
+func (c *HTTPClient) Stderr() string { return "" }
+
 // Alive always returns true for HTTP transport.
 func (c *HTTPClient) Alive() bool { return true }
 

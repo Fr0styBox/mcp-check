@@ -78,7 +78,7 @@ func CheckFuzz(ctx context.Context, client protocol.Client, tools []protocol.Too
 						RuleID:   "MCP030",
 						Severity: SeverityCritical,
 						Tool:     tool.Name,
-						Message:  fmt.Sprintf("server crashed or hung on fuzz probe %q: %v", probe.label, err),
+						Message:  fmt.Sprintf("server crashed or hung on fuzz probe %q: %v%s", probe.label, err, stderrSuffix(client.Stderr())),
 						Hint:     "Validate tool arguments defensively and return isError: true or JSON-RPC -32602 instead of crashing.",
 					})
 					// Server is dead or wedged; stop sending further probes.

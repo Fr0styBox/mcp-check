@@ -4,10 +4,26 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/ivaldesb/mcp-check/internal/protocol"
 )
+
+func stderrSuffix(raw string) string {
+	lines := strings.Split(raw, "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		line := strings.TrimSpace(lines[i])
+		if line == "" {
+			continue
+		}
+		if len(line) > 200 {
+			line = line[:200] + "..."
+		}
+		return fmt.Sprintf(" (stderr: %s)", line)
+	}
+	return ""
+}
 
 func checkInitialize(ctx context.Context, client protocol.Client, timeout time.Duration) (*protocol.InitializeResult, []Finding) {
 	reqCtx, cancel := context.WithTimeout(ctx, timeout)
@@ -18,7 +34,7 @@ func checkInitialize(ctx context.Context, client protocol.Client, timeout time.D
 		Capabilities:    map[string]any{},
 		ClientInfo: protocol.ClientInfo{
 			Name:    "mcp-check",
-			Version: "0.3.0",
+			Version: "0.3.1",
 		},
 	}
 
@@ -27,7 +43,7 @@ func checkInitialize(ctx context.Context, client protocol.Client, timeout time.D
 		return nil, []Finding{{
 			RuleID:   "MCP001",
 			Severity: SeverityCritical,
-			Message:  fmt.Sprintf("initialize request failed: %v", err),
+			Message:  fmt.Sprintf("initialize request failed: %v%s", err, stderrSuffix(client.Stderr())),
 			Hint:     fmt.Sprintf("Ensure the server speaks JSON-RPC 2.0 over %s and responds to initialize before timing out.", client.Transport()),
 		}}
 	}
@@ -71,7 +87,7 @@ func checkToolsList(ctx context.Context, client protocol.Client, timeout time.Du
 		return nil, []Finding{{
 			RuleID:   "MCP004",
 			Severity: SeverityCritical,
-			Message:  fmt.Sprintf("tools/list request failed: %v", err),
+			Message:  fmt.Sprintf("tools/list request failed: %v%s", err, stderrSuffix(client.Stderr())),
 			Hint:     "Ensure the server responds to tools/list with a JSON object containing a tools array.",
 		}}
 	}
