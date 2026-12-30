@@ -42,6 +42,12 @@ Findings (1):
 Result: PASS
 ```
 
+## Why `mcp-check` vs. MCP Inspector?
+
+- **MCP Inspector** (`@modelcontextprotocol/inspector`) is an interactive Node.js UI built for manual debugging.
+- **`mcp-check`** is a headless, zero-dependency Go binary built as a **deterministic CI gate**: exit codes (`0`/`1`/`2`), `SARIF`/`JSON` output, `stdout`-pollution and clean-exit checks, and safe fuzzing gated by `readOnlyHint`.
+- On `initialize`, `mcp-check` sends `protocolVersion: 2024-11-05` for broad compatibility across both `stdio` and Streamable HTTP servers.
+
 ## How It Works
 
 `mcp-check` runs a 3-stage validation pipeline and integrates cleanly into CI via standard exit codes (`0`/`1`/`2`), `--format json`, and `--format sarif`:
@@ -110,7 +116,7 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 | `MCP014` | `high` | Resource missing required `uri`/`name` or duplicate `uri` |
 | `MCP015` | `high` | Prompt missing required `name`, duplicate `name`, or argument missing `name` |
 | `MCP016` | `high` | Array property missing a valid `items` schema |
-| `MCP017` | `critical`/`high` | Invisible/bidi Unicode characters (`critical`) or tool-poisoning / prompt-injection pattern (`high`) in metadata |
+| `MCP017` | `critical`/`high` | Defensive metadata hygiene (static lint, not a prompt-injection firewall): invisible/bidi Unicode (`critical`) or suspicious instruction-override pattern (`high`) |
 | `MCP020` | `medium`/`high` | Total estimated tool-schema tokens exceed `--max-tokens` (`high` if > 2x budget) — see [docs/BENCHMARK.md](docs/BENCHMARK.md) |
 | `MCP021` | `low` | Single tool definition exceeds `--tool-max-tokens` |
 | `MCP030` | `critical` | Server crashed, closed `stdout`, or timed out on malformed `tools/call` input (requires `--fuzz`) |
@@ -121,7 +127,7 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 
 ```yaml
 - name: Check MCP server
-  uses: ivaldesb/mcp-check@v0.3.2
+  uses: ivaldesb/mcp-check@v0.3.3
   with:
     cmd: "node dist/index.js"
     fuzz: "true"

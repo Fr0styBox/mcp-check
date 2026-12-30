@@ -13,7 +13,7 @@ import (
 	"github.com/ivaldesb/mcp-check/internal/report"
 )
 
-const version = "0.3.2"
+const version = "0.3.3"
 
 type headerFlags []string
 

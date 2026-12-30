@@ -31,25 +31,26 @@ The reference `mcp-server-sqlite` server was moved to [`modelcontextprotocol/ser
 [CRITICAL] MCP001: initialize request failed: stdio client closed (stderr: AttributeError: 'Server' object has no attribute 'list_resources')
 ```
 
-## Empirical Token Calibration (`bytes / 4` vs. `tiktoken` BPE)
+## Empirical Token Calibration (`mcp-check` vs. Raw `bytes/4` vs. `tiktoken` BPE)
 
-To verify how closely the zero-dependency `ceil(bytes / 4.0)` heuristic tracks real BPE tokenizers without adding third-party Go dependencies, we ran [`scripts/calibrate-tokens.py`](../scripts/calibrate-tokens.py) on the raw `tools/list` JSON payloads of the 9 live servers:
+To verify how closely the zero-dependency `ceil(bytes / 4.0)` heuristic tracks real BPE tokenizers without adding third-party Go dependencies, we ran both `mcp-check` (which measures standard tool-calling fields: `name`, `description`, `inputSchema`, `annotations`) and [`scripts/calibrate-tokens.py`](../scripts/calibrate-tokens.py) (which measures the **full raw `tools/list` JSON**, including optional metadata like `outputSchema` and `title`):
 
 ```bash
 uvx --with tiktoken python3 scripts/calibrate-tokens.py
 ```
 
-| Server | Version | Tools | Raw Bytes | `bytes/4` | `o200k_base` | Err vs `o200k` | `cl100k_base` | Err vs `cl100k` | B/tok (`o200k`) | B/tok (`cl100k`) |
+| Server | Version | Tools | `mcp-check` (`protocol.Tool`) | Raw Bytes | Raw `bytes/4` | `o200k_base` | Err vs `o200k` | `cl100k_base` | Err vs `cl100k` | B/tok (`o200k`) |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `filesystem` | `2.6.0` | 18 | 22,739 | 5,691 | 5,028 | +13.2% | 4,976 | +14.4% | 4.52 | 4.57 |
-| `memory` | `2.2.4` | 9 | 15,720 | 3,933 | 3,458 | +13.7% | 3,357 | +17.2% | 4.55 | 4.68 |
-| `sequential-thinking` | `2.2.2` | 1 | 2,799 | 700 | 620 | +12.9% | 610 | +14.8% | 4.51 | 4.59 |
-| `everything` | `2.5.1` | 16 | 25,694 | 6,430 | 11,160 | -42.4% | 11,925 | -46.1% | 2.30 | 2.15 |
-| `fetch` | `2026.12.25` | 1 | 1,422 | 356 | 317 | +12.3% | 309 | +15.2% | 4.49 | 4.60 |
-| `time` | `2026.12.25` | 3 | 4,161 | 1,041 | 1,005 | +3.6% | 971 | +7.2% | 4.14 | 4.29 |
-| `git` | `2026.12.25` | 15 | 10,587 | 2,651 | 2,500 | +6.0% | 2,415 | +9.8% | 4.23 | 4.38 |
-| `playwright` | `1.67.0-alpha-2026-12-17` | 25 | 21,831 | 5,469 | 4,720 | +15.9% | 4,613 | +18.6% | 4.63 | 4.73 |
-| `context7` | `4.9.21` | 2 | 5,892 | 1,474 | 1,298 | +13.6% | 1,304 | +13.0% | 4.54 | 4.52 |
+| `filesystem` | `2.6.0` | 18 | **4,610** | 22,739 | 5,691 | 5,028 | +13.2% | 4,976 | +14.4% | 4.52 |
+| `memory` | `2.2.4` | 9 | **2,350** | 15,720 | 3,933 | 3,458 | +13.7% | 3,357 | +17.2% | 4.55 |
+| `sequential-thinking` | `2.2.2` | 1 | **584** | 2,799 | 700 | 620 | +12.9% | 610 | +14.8% | 4.51 |
+| `everything` | `2.5.1` | 16 | **2,287** | 25,694 | 6,430 | 11,160 | -42.4% | 11,925 | -46.1% | 2.30 |
+| `fetch` | `2026.12.25` | 1 | **356** | 1,422 | 356 | 317 | +12.3% | 309 | +15.2% | 4.49 |
+| `time` | `2026.12.25` | 3 | **634** | 4,161 | 1,041 | 1,005 | +3.6% | 971 | +7.2% | 4.14 |
+| `git` | `2026.12.25` | 15 | **2,421** | 10,587 | 2,651 | 2,500 | +6.0% | 2,415 | +9.8% | 4.23 |
+| `playwright` | `1.67.0-alpha-2026-12-17` | 25 | **5,303** | 21,831 | 5,469 | 4,720 | +15.9% | 4,613 | +18.6% | 4.63 |
+| `context7` | `4.9.21` | 2 | **1,438** | 5,892 | 1,474 | 1,298 | +13.6% | 1,304 | +13.0% | 4.54 |
+| **Totals** | — | **90** | **19,983** | **110,845** | **27,745** | **30,106** | *MAPE 14.8%* | **30,480** | *MAPE 17.3%* | **3.68** |
 
 ### Key Takeaways & Limitations
 

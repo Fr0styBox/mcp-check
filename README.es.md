@@ -42,6 +42,12 @@ Hallazgos (1):
 Resultado: APROBADO
 ```
 
+## ¿Por qué `mcp-check` y no MCP Inspector?
+
+- **MCP Inspector** (`@modelcontextprotocol/inspector`) es una UI interactiva en Node.js pensada para depuración manual.
+- **`mcp-check`** es un binario Go *headless* sin dependencias pensado como **gate determinista en CI**: códigos de salida (`0`/`1`/`2`), salida `SARIF`/`JSON`, detección de `stdout` contaminado / procesos colgados y fuzzing seguro por `readOnlyHint`.
+- En `initialize`, `mcp-check` negocia `protocolVersion: 2024-11-05` para máxima compatibilidad tanto en `stdio` como en Streamable HTTP.
+
 ## Cómo funciona
 
 `mcp-check` ejecuta un pipeline de 3 etapas y se integra con cualquier CI mediante códigos de salida estándar (`0`/`1`/`2`), `--format json` y `--format sarif`:
@@ -113,7 +119,7 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 | `MCP014` | `high` | Recurso sin `uri`/`name` o con `uri` duplicada |
 | `MCP015` | `high` | Prompt sin `name`, `name` duplicado o argumento sin `name` |
 | `MCP016` | `high` | Propiedad de tipo `array` sin un esquema `items` válido |
-| `MCP017` | `critical`/`high` | Caracteres Unicode invisibles/bidi (`critical`) o patrones de *tool poisoning* / *prompt injection* (`high`) en metadatos |
+| `MCP017` | `critical`/`high` | Higiene defensiva de metadatos (lint estático, no un firewall de *prompt injection*): Unicode invisible/bidi (`critical`) o patrón sospechoso de *tool poisoning* (`high`) |
 | `MCP020` | `medium`/`high` | Total estimado de tokens supera `--max-tokens` (`high` si supera 2x) — ver [docs/BENCHMARK.md](docs/BENCHMARK.md) |
 | `MCP021` | `low` | Una herramienta individual supera `--tool-max-tokens` |
 | `MCP030` | `critical` | El servidor se cayó, cerró `stdout` o expiró en una prueba `--fuzz` |
@@ -132,7 +138,7 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 
 ```yaml
 - name: Check MCP server
-  uses: ivaldesb/mcp-check@v0.3.2
+  uses: ivaldesb/mcp-check@v0.3.3
   with:
     cmd: "node dist/index.js"
     fuzz: "true"
