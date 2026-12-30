@@ -87,6 +87,7 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 | `--timeout` | `10s` | Per-request JSON-RPC timeout |
 | `--max-tokens` | `4000` | Total estimated tool-schema token budget |
 | `--tool-max-tokens` | `800` | Per-tool estimated token warning threshold |
+| `--tool-description-max-chars` | `500` | Per-tool description character warning threshold (`MCP018`) |
 | `--format` | `text` | Output format: `text`, `json`, or `sarif` |
 | `--lang` | `en` | Output language for text reports: `en` or `es` (env: `MCP_CHECK_LANG`) |
 | `--quiet`, `-q` | `false` | Print only findings and final pass/fail result |
@@ -120,6 +121,7 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 | `MCP015` | `high` | Prompt missing required `name`, duplicate `name`, or argument missing `name` |
 | `MCP016` | `high` | Array property missing a valid `items` schema |
 | `MCP017` | `critical`/`high` | Defensive metadata hygiene (static lint, not a prompt-injection firewall): invisible/bidi Unicode (`critical`) or suspicious instruction-override pattern (`high`) |
+| `MCP018` | `low` | Tool description exceeds `--tool-description-max-chars` (default 500 characters) |
 | `MCP020` | `medium`/`high` | Total estimated tool-schema tokens exceed `--max-tokens` (`high` if > 2x budget) — see [docs/BENCHMARK.md](docs/BENCHMARK.md) |
 | `MCP021` | `low` | Single tool definition exceeds `--tool-max-tokens` |
 | `MCP030` | `critical` | Server crashed, closed `stdout`, or timed out on malformed `tools/call` input (requires `--fuzz`) |
@@ -131,7 +133,7 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 By default `--fuzz` only invokes tools annotated with `annotations.readOnlyHint=true` (and skips `destructiveHint=true`). For each selected tool, it sends up to 3 read-only edge-case probes:
 1. `empty-args`: `{}` (checks missing-required-argument handling)
 2. `wrong-types`: mismatched JSON types per declared property (e.g. integer for `string`, object for `number`)
-3. `path-traversal`: `"../../etc/passwd\x00"` for declared `string` properties
+3. `path-traversal`: a parent-directory traversal string with a trailing NUL byte for declared `string` properties
 
 ## GitHub Actions
 
