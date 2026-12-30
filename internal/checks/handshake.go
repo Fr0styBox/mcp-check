@@ -25,16 +25,24 @@ func stderrSuffix(raw string) string {
 	return ""
 }
 
-func checkInitialize(ctx context.Context, client protocol.Client, timeout time.Duration) (*protocol.InitializeResult, []Finding) {
+func checkInitialize(ctx context.Context, client protocol.Client, timeout time.Duration, protoVersion string) (*protocol.InitializeResult, []Finding) {
 	reqCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
+	if protoVersion == "" {
+		if client.Transport() == "http" {
+			protoVersion = protocol.DefaultHTTPProtocolVersion
+		} else {
+			protoVersion = protocol.DefaultProtocolVersion
+		}
+	}
+
 	params := protocol.InitializeParams{
-		ProtocolVersion: protocol.DefaultProtocolVersion,
+		ProtocolVersion: protoVersion,
 		Capabilities:    map[string]any{},
 		ClientInfo: protocol.ClientInfo{
 			Name:    "mcp-check",
-			Version: "0.3.3",
+			Version: "0.4.0",
 		},
 	}
 
@@ -52,7 +60,7 @@ func checkInitialize(ctx context.Context, client protocol.Client, timeout time.D
 			RuleID:   "MCP001",
 			Severity: SeverityCritical,
 			Message:  fmt.Sprintf("initialize returned RPC error %d: %s", rpcErr.Code, rpcErr.Message),
-			Hint:     "Verify the server supports MCP protocolVersion 2024-11-05.",
+			Hint:     fmt.Sprintf("Verify the server supports MCP protocolVersion %s (or override with --protocol-version).", protoVersion),
 		}}
 	}
 

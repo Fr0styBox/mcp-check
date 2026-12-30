@@ -10,7 +10,7 @@ CLI en Go **sin dependencias externas** para **pruebas de contrato, validación 
 ## Instalación / Compilación
 
 ```bash
-# Instalación rápida (Linux/macOS, sin requerir Go)
+# Instalación rápida (Linux/macOS, sin requerir Go; verifica SHA256 en checksums.txt)
 curl -fsSL https://raw.githubusercontent.com/ivaldesb/mcp-check/main/install.sh | sh
 
 # O con Go
@@ -84,13 +84,16 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 | `--cmd` | `""` | Comando para iniciar el servidor MCP `stdio` (alternativa a `-- <args...>`) |
 | `--url` | `""` | URL del endpoint Streamable HTTP de MCP (alternativa al comando `stdio`) |
 | `--header` | `[]` | Header HTTP repetible en formato `"Key: Value"` (se usa con `--url`) |
+| `--protocol-version` | auto | `protocolVersion` MCP en `initialize` (`2024-11-05` stdio, `2025-03-26` HTTP) |
+| `--ignore` | `""` | Lista separada por comas de reglas a ignorar (ej. `MCP012,MCP020`) |
+| `--fail-on` | `high` | Severidad mínima que devuelve código `1` (`critical`, `high`, `medium`, `low`) |
 | `--timeout` | `10s` | Timeout por solicitud JSON-RPC |
 | `--max-tokens` | `4000` | Presupuesto total estimado de tokens para esquemas de tools |
 | `--tool-max-tokens` | `800` | Umbral de advertencia por herramienta |
 | `--format` | `text` | Formato de salida: `text`, `json` o `sarif` |
 | `--lang` | `en` | Idioma del reporte en texto: `en` o `es` (variable: `MCP_CHECK_LANG`) |
 | `--quiet`, `-q` | `false` | Muestra solo hallazgos y el resultado final |
-| `--no-color` | `true` | Salida plana sin códigos ANSI (respeta `NO_COLOR`) |
+| `--no-color` | `true` | Compatibilidad CLI (la salida siempre es texto plano sin ANSI; respeta `NO_COLOR`) |
 | `--fuzz` | `false` | Habilita pruebas seguras de `tools/call` (solo `readOnlyHint=true` por defecto) |
 | `--fuzz-tools` | `""` | Lista separada por comas de herramientas a probar con fuzzing |
 | `--fuzz-unsafe` | `false` | Permite fuzzing en herramientas sin `readOnlyHint=true` (incluye destructivas) |
@@ -134,11 +137,18 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 - **Salida determinista:** Las validaciones de propiedades se ordenan alfabéticamente para logs reproducibles.
 - **Bilingüe:** Cambia el idioma del reporte con `--lang en` o `--lang es` (o `MCP_CHECK_LANG=es`).
 
+### Sondas del fuzzer (`--fuzz`)
+
+Por defecto `--fuzz` solo invoca herramientas con `annotations.readOnlyHint=true` (y omite `destructiveHint=true`). Para cada herramienta seleccionada envía hasta 3 sondas de borde:
+1. `empty-args`: `{}` (valida manejo de parámetros requeridos faltantes)
+2. `wrong-types`: tipos JSON incorrectos por propiedad declarada (ej. entero para `string`, objeto para `number`)
+3. `path-traversal`: `"../../etc/passwd\x00"` en propiedades de tipo `string`
+
 ## GitHub Actions
 
 ```yaml
 - name: Check MCP server
-  uses: ivaldesb/mcp-check@v0.3.3
+  uses: ivaldesb/mcp-check@v0.4.0
   with:
     cmd: "node dist/index.js"
     fuzz: "true"

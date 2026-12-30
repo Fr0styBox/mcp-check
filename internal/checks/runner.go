@@ -3,6 +3,7 @@ package checks
 import (
 	"context"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/ivaldesb/mcp-check/internal/protocol"
@@ -42,7 +43,7 @@ func Run(ctx context.Context, opts Options) (*Report, error) {
 		return nil, err
 	}
 
-	initRes, initFindings := checkInitialize(ctx, client, opts.Timeout)
+	initRes, initFindings := checkInitialize(ctx, client, opts.Timeout, opts.ProtocolVersion)
 	report.Findings = append(report.Findings, initFindings...)
 	if initRes != nil {
 		report.ServerName = initRes.ServerInfo.Name
@@ -97,12 +98,32 @@ func Run(ctx context.Context, opts Options) (*Report, error) {
 		report.Findings = append(report.Findings, checkCleanExit(cleanExit)...)
 	}
 
+	if len(opts.IgnoreRules) > 0 {
+		ignored := make(map[string]bool, len(opts.IgnoreRules))
+		for _, id := range opts.IgnoreRules {
+			if norm := strings.ToUpper(strings.TrimSpace(id)); norm != "" {
+				ignored[norm] = true
+			}
+		}
+		filtered := make([]Finding, 0, len(report.Findings))
+		for _, f := range report.Findings {
+			if !ignored[strings.ToUpper(f.RuleID)] {
+				filtered = append(filtered, f)
+			}
+		}
+		report.Findings = filtered
+	}
+
 	sort.SliceStable(report.Findings, func(i, j int) bool {
 		return severityRank(report.Findings[i].Severity) < severityRank(report.Findings[j].Severity)
 	})
 
+	failOn := opts.FailOn
+	if failOn == "" {
+		failOn = SeverityHigh
+	}
 	report.DurationMs = time.Since(start).Milliseconds()
-	report.Passed = !hasBlocking(report.Findings)
+	report.Passed = !hasBlocking(report.Findings, failOn)
 	return report, nil
 }
 
@@ -115,9 +136,10 @@ func hasCritical(findings []Finding) bool {
 	return false
 }
 
-func hasBlocking(findings []Finding) bool {
+func hasBlocking(findings []Finding, failOn Severity) bool {
+	threshold := severityRank(failOn)
 	for _, f := range findings {
-		if f.Severity == SeverityCritical || f.Severity == SeverityHigh {
+		if f.Severity != SeverityInfo && severityRank(f.Severity) <= threshold {
 			return true
 		}
 	}

@@ -5,8 +5,11 @@ import "encoding/json"
 // JSONRPCVersion is the supported JSON-RPC protocol version.
 const JSONRPCVersion = "2.0"
 
-// DefaultProtocolVersion is the MCP protocol version sent during initialize.
+// DefaultProtocolVersion is the default MCP protocol version sent on stdio initialize.
 const DefaultProtocolVersion = "2024-11-05"
+
+// DefaultHTTPProtocolVersion is the default MCP protocol version sent on Streamable HTTP initialize.
+const DefaultHTTPProtocolVersion = "2025-03-26"
 
 // Request represents a JSON-RPC 2.0 request.
 type Request struct {

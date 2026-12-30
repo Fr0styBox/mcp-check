@@ -30,6 +30,18 @@ inputs:
     description: Comma-separated list of tool names to fuzz
     required: false
     default: ""
+  protocol-version:
+    description: MCP protocolVersion to send on initialize (default 2024-11-05 stdio, 2025-03-26 HTTP)
+    required: false
+    default: ""
+  ignore:
+    description: Comma-separated rule IDs to suppress (e.g. MCP012,MCP020)
+    required: false
+    default: ""
+  fail-on:
+    description: Minimum severity that fails CI (critical, high, medium, or low)
+    required: false
+    default: high
   lang:
     description: Output language for text reports (en or es)
     required: false
@@ -78,6 +90,9 @@ runs:
         INPUT_MAX_TOKENS: ${{ inputs.max-tokens }}
         INPUT_FUZZ: ${{ inputs.fuzz }}
         INPUT_FUZZ_TOOLS: ${{ inputs.fuzz-tools }}
+        INPUT_PROTOCOL_VERSION: ${{ inputs.protocol-version }}
+        INPUT_IGNORE: ${{ inputs.ignore }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
         INPUT_LANG: ${{ inputs.lang }}
         INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
       run: |
@@ -93,7 +108,13 @@ runs:
           echo "error: either 'cmd' or 'url' input is required" >&2
           exit 2
         fi
-        args+=(--format "$INPUT_FORMAT" --max-tokens "$INPUT_MAX_TOKENS" --lang "$INPUT_LANG")
+        args+=(--format "$INPUT_FORMAT" --max-tokens "$INPUT_MAX_TOKENS" --fail-on "$INPUT_FAIL_ON" --lang "$INPUT_LANG")
+        if [ -n "$INPUT_PROTOCOL_VERSION" ]; then
+          args+=(--protocol-version "$INPUT_PROTOCOL_VERSION")
+        fi
+        if [ -n "$INPUT_IGNORE" ]; then
+          args+=(--ignore "$INPUT_IGNORE")
+        fi
         if [ "$INPUT_FUZZ" = "true" ]; then
           args+=(--fuzz)
         fi

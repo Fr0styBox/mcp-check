@@ -13,7 +13,7 @@ import (
 	"github.com/ivaldesb/mcp-check/internal/report"
 )
 
-const version = "0.3.3"
+const version = "0.4.0"
 
 type headerFlags []string
 
@@ -62,6 +62,9 @@ Exit codes:
 	urlFlag := fs.String("url", "", "MCP Streamable HTTP endpoint URL (alternative to stdio command)")
 	var rawHeaders headerFlags
 	fs.Var(&rawHeaders, "header", "HTTP header in \"Key: Value\" format (repeatable, used with --url)")
+	protoVersion := fs.String("protocol-version", "", "MCP protocolVersion for initialize (default: 2024-11-05 stdio, 2025-03-26 HTTP)")
+	ignoreFlag := fs.String("ignore", "", "Comma-separated rule IDs to suppress (e.g. MCP012,MCP020)")
+	failOnFlag := fs.String("fail-on", "high", "Minimum severity that exits with code 1: critical, high, medium, or low")
 	timeout := fs.Duration("timeout", 10*time.Second, "Per-request JSON-RPC timeout")
 	maxTokens := fs.Int("max-tokens", 4000, "Total estimated tool-schema token budget")
 	toolMaxTokens := fs.Int("tool-max-tokens", 800, "Per-tool estimated token warning threshold")
@@ -121,16 +124,27 @@ Exit codes:
 		return 2
 	}
 
+	failOn := checks.Severity(strings.ToLower(strings.TrimSpace(*failOnFlag)))
+	switch failOn {
+	case checks.SeverityCritical, checks.SeverityHigh, checks.SeverityMedium, checks.SeverityLow:
+	default:
+		fmt.Fprintf(os.Stderr, "error: unsupported --fail-on %q (expected critical, high, medium, or low)\n", *failOnFlag)
+		return 2
+	}
+
 	rep, err := checks.Run(context.Background(), checks.Options{
-		Command:       cmdArgs,
-		URL:           targetURL,
-		Headers:       headers,
-		Timeout:       *timeout,
-		MaxTokens:     *maxTokens,
-		ToolMaxTokens: *toolMaxTokens,
-		Fuzz:          *fuzz,
-		FuzzTools:     parseCSV(*fuzzToolsFlag),
-		FuzzUnsafe:    *fuzzUnsafe,
+		Command:         cmdArgs,
+		URL:             targetURL,
+		Headers:         headers,
+		ProtocolVersion: strings.TrimSpace(*protoVersion),
+		IgnoreRules:     parseCSV(*ignoreFlag),
+		FailOn:          failOn,
+		Timeout:         *timeout,
+		MaxTokens:       *maxTokens,
+		ToolMaxTokens:   *toolMaxTokens,
+		Fuzz:            *fuzz,
+		FuzzTools:       parseCSV(*fuzzToolsFlag),
+		FuzzUnsafe:      *fuzzUnsafe,
 	})
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)

@@ -64,13 +64,16 @@ type Report struct {
 
 // Options configures a check run.
 type Options struct {
-	Command       []string
-	URL           string
-	Headers       map[string]string
-	Timeout       time.Duration
-	MaxTokens     int
-	ToolMaxTokens int
-	Fuzz          bool
-	FuzzTools     []string
-	FuzzUnsafe    bool
+	Command         []string
+	URL             string
+	Headers         map[string]string
+	ProtocolVersion string
+	IgnoreRules     []string
+	FailOn          Severity
+	Timeout         time.Duration
+	MaxTokens       int
+	ToolMaxTokens   int
+	Fuzz            bool
+	FuzzTools       []string
+	FuzzUnsafe      bool
 }

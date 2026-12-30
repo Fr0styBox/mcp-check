@@ -200,4 +200,31 @@ func TestRunnerE2E(t *testing.T) {
 			t.Fatalf("expected MCP003 for hanging server, got %+v", rep.Findings)
 		}
 	})
+
+	t.Run("ignore rules and fail-on threshold", func(t *testing.T) {
+		rep, err := Run(context.Background(), Options{
+			Command: []string{mockBin, "--mode=hang"},
+			Timeout: 5 * time.Second,
+			FailOn:  SeverityMedium,
+		})
+		if err != nil {
+			t.Fatalf("Run failed: %v", err)
+		}
+		if rep.Passed {
+			t.Fatalf("expected hanging server to fail with fail-on=medium")
+		}
+
+		repIgnored, err := Run(context.Background(), Options{
+			Command:     []string{mockBin, "--mode=hang"},
+			Timeout:     5 * time.Second,
+			FailOn:      SeverityMedium,
+			IgnoreRules: []string{"mcp003"},
+		})
+		if err != nil {
+			t.Fatalf("Run with ignore failed: %v", err)
+		}
+		if !repIgnored.Passed {
+			t.Fatalf("expected hanging server to pass when MCP003 ignored, got %+v", repIgnored.Findings)
+		}
+	})
 }

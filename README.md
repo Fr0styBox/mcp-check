@@ -10,7 +10,7 @@ A zero-dependency Go CLI for **contract testing, schema validation, stdout-pollu
 ## Install / Build
 
 ```bash
-# Quick install (Linux/macOS, no Go required)
+# Quick install (Linux/macOS, no Go required; verifies SHA256 checksums.txt)
 curl -fsSL https://raw.githubusercontent.com/ivaldesb/mcp-check/main/install.sh | sh
 
 # Or via Go
@@ -81,13 +81,16 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 | `--cmd` | `""` | Command string to launch the MCP stdio server (alternative to `-- <args...>`) |
 | `--url` | `""` | MCP Streamable HTTP endpoint URL (alternative to stdio command) |
 | `--header` | `[]` | Repeatable HTTP header in `"Key: Value"` format (used with `--url`) |
+| `--protocol-version` | auto | MCP `protocolVersion` sent in `initialize` (`2024-11-05` stdio, `2025-03-26` HTTP) |
+| `--ignore` | `""` | Comma-separated rule IDs to suppress (e.g. `MCP012,MCP020`) |
+| `--fail-on` | `high` | Minimum severity that exits with code `1` (`critical`, `high`, `medium`, `low`) |
 | `--timeout` | `10s` | Per-request JSON-RPC timeout |
 | `--max-tokens` | `4000` | Total estimated tool-schema token budget |
 | `--tool-max-tokens` | `800` | Per-tool estimated token warning threshold |
 | `--format` | `text` | Output format: `text`, `json`, or `sarif` |
 | `--lang` | `en` | Output language for text reports: `en` or `es` (env: `MCP_CHECK_LANG`) |
 | `--quiet`, `-q` | `false` | Print only findings and final pass/fail result |
-| `--no-color` | `true` | Plain ANSI-free output (respects `NO_COLOR`) |
+| `--no-color` | `true` | CLI-convention no-op (output is always plain ANSI-free text; respects `NO_COLOR`) |
 | `--fuzz` | `false` | Enable safe `tools/call` fuzzing probes (`readOnlyHint=true` only by default) |
 | `--fuzz-tools` | `""` | Comma-separated list of tool names to fuzz |
 | `--fuzz-unsafe` | `false` | Allow fuzzing tools without `readOnlyHint=true` (including destructive tools) |
@@ -123,11 +126,18 @@ mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
 | `MCP031` | `medium` | Server returned internal error (`-32603`) or leaked a stack trace during fuzzing (requires `--fuzz`) |
 | `MCP032` | `info` | Fuzzing skipped tools not marked `readOnlyHint=true` (or marked `destructiveHint=true`) |
 
+### Fuzzing Probes (`--fuzz`)
+
+By default `--fuzz` only invokes tools annotated with `annotations.readOnlyHint=true` (and skips `destructiveHint=true`). For each selected tool, it sends up to 3 read-only edge-case probes:
+1. `empty-args`: `{}` (checks missing-required-argument handling)
+2. `wrong-types`: mismatched JSON types per declared property (e.g. integer for `string`, object for `number`)
+3. `path-traversal`: `"../../etc/passwd\x00"` for declared `string` properties
+
 ## GitHub Actions
 
 ```yaml
 - name: Check MCP server
-  uses: ivaldesb/mcp-check@v0.3.3
+  uses: ivaldesb/mcp-check@v0.4.0
   with:
     cmd: "node dist/index.js"
     fuzz: "true"
